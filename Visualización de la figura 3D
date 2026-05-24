@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Campo Vectorial F=(x,y,z) — La Reina</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { background: #0a0a14; overflow: hidden; font-family: 'Segoe UI', sans-serif; }
+  #canvas { display: block; width: 100vw; height: 100vh; }
+ 
+  #ui {
+    position: fixed; top: 0; left: 0; right: 0;
+    background: linear-gradient(180deg, rgba(10,10,20,0.95) 0%, transparent 100%);
+    padding: 16px 20px 24px;
+    pointer-events: none;
+  }
+  #ui h1 {
+    font-size: 15px; font-weight: 600; color: #e8e4ff;
+    letter-spacing: 0.04em; text-transform: uppercase;
+  }
+  #ui .sub {
+    font-size: 13px; color: #8b7fff; margin-top: 4px; font-weight: 400;
+  }
+  #ui .formula {
+    display: inline-block; margin-top: 8px;
+    background: rgba(139,127,255,0.15); border: 1px solid rgba(139,127,255,0.3);
+    border-radius: 8px; padding: 6px 12px;
+    font-size: 14px; font-weight: 600; color: #c4b8ff;
+    font-family: 'Courier New', monospace;
+  }
+ 
+  #info-bottom {
+    position: fixed; bottom: 0; left: 0; right: 0;
+    background: linear-gradient(0deg, rgba(10,10,20,0.97) 0%, transparent 100%);
+    padding: 20px 20px 24px;
+  }
+  .stats {
+    display: flex; gap: 12px; margin-bottom: 14px;
+  }
+  .stat-card {
+    flex: 1; background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 10px; padding: 10px 12px;
+    text-align: center;
+  }
+  .stat-label { font-size: 10px; color: #6b6b8a; text-transform: uppercase; letter-spacing: 0.08em; }
+  .stat-value { font-size: 16px; font-weight: 700; color: #e8e4ff; margin-top: 3px; }
+  .stat-unit  { font-size: 10px; color: #8b7fff; }
+ 
+  .theorem-box {
+    background: rgba(139,127,255,0.1);
+    border: 1px solid rgba(139,127,255,0.25);
+    border-radius: 10px; padding: 12px 14px;
+    font-size: 12px; color: #c4b8ff; line-height: 1.6;
+    text-align: center;
+  }
+  .theorem-box strong { color: #e8e4ff; font-weight: 600; }
+ 
+  #controls {
+    position: fixed; right: 16px; top: 50%;
+    transform: translateY(-50%);
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  .ctrl-btn {
+    width: 44px; height: 44px; border-radius: 50%;
+    background: rgba(139,127,255,0.2);
+    border: 1px solid rgba(139,127,255,0.35);
+    color: #c4b8ff; font-size: 20px; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: background 0.2s;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .ctrl-btn:active { background: rgba(139,127,255,0.4); }
+ 
+  #legend {
+    position: fixed; left: 16px; top: 50%;
+    transform: translateY(-50%);
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .leg-item { display: flex; align-items: center; gap: 8px; }
+  .leg-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+  .leg-text { font-size: 11px; color: #8b8ba8; }
+ 
+  #loading {
+    position: fixed; inset: 0;
+    background: #0a0a14;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    z-index: 100;
+  }
+  #loading p { color: #8b7fff; font-size: 14px; margin-top: 16px; }
+  .spinner {
+    width: 40px; height: 40px;
+    border: 3px solid rgba(139,127,255,0.2);
+    border-top-color: #8b7fff;
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+ 
+<div id="loading">
+  <div class="spinner"></div>
+  <p>Cargando campo vectorial…</p>
+</div>
+ 
+<canvas id="canvas"></canvas>
+ 
+<div id="ui">
+  <h1>Campo Vectorial — La Reina</h1>
+  <div class="sub">Proyecto Integrador · Cálculo Multivariado · USB Bogotá</div>
+  <div class="formula">F(x, y, z) = (x, y, z)</div>
+</div>
+ 
+<div id="legend">
+  <div class="leg-item"><div class="leg-dot" style="background:#6699ff"></div><span class="leg-text">Base (cilindro)</span></div>
+  <div class="leg-item"><div class="leg-dot" style="background:#ff8833"></div><span class="leg-text">Cuerpo (hiperboloide)</span></div>
+  <div class="leg-item"><div class="leg-dot" style="background:#ff5555"></div><span class="leg-text">Cabeza (esfera)</span></div>
+  <div class="leg-item"><div class="leg-dot" style="background:#ffee44"></div><span class="leg-text">Corona</span></div>
+  <div class="leg-item"><div class="leg-dot" style="background:#44ffaa"></div><span class="leg-text">Vectores F(x,y,z)</span></div>
+</div>
+ 
+<div id="controls">
+  <button class="ctrl-btn" id="btn-rotate" title="Rotar">⟳</button>
+  <button class="ctrl-btn" id="btn-vectors" title="Vectores">⇥</button>
+  <button class="ctrl-btn" id="btn-pieza" title="Pieza">♛</button>
+</div>
+ 
+<div id="info-bottom">
+  <div class="stats">
+    <div class="stat-card">
+      <div class="stat-label">div F</div>
+      <div class="stat-value">3</div>
+      <div class="stat-unit">constante</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Volumen</div>
+      <div class="stat-value">707.19</div>
+      <div class="stat-unit">cm³</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Flujo neto</div>
+      <div class="stat-value">2121.57</div>
+      <div class="stat-unit">cm³</div>
+    </div>
+  </div>
+  <div class="theorem-box">
+    <strong>Teorema de Gauss:</strong>
+    ∯<sub>S</sub> F·dS = ∭<sub>V</sub> div(F) dV = 3 × 707.19 = <strong>2121.57 cm³</strong>
+  </div>
+</div>
+ 
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const canvas = document.getElementById('canvas');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setClearColor(0x0a0a14, 1);
+ 
+const scene = new THREE.Scene();
+scene.fog = new THREE.FogExp2(0x0a0a14, 0.025);
+ 
+const camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.1, 200);
+camera.position.set(18, 12, 18);
+camera.lookAt(0, 0, 0);
+ 
+// Iluminación
+const amb = new THREE.AmbientLight(0x8888bb, 0.6);
+scene.add(amb);
+const dir1 = new THREE.DirectionalLight(0xffffff, 0.8);
+dir1.position.set(10, 20, 10);
+scene.add(dir1);
+const dir2 = new THREE.DirectionalLight(0x8b7fff, 0.4);
+dir2.position.set(-10, -5, -10);
+scene.add(dir2);
+ 
+// Escala: las coordenadas originales están en cm (0..20 aprox), centramos en origen
+// Centro original de la pieza: x≈10, y≈10, z≈13 (mitad del eje)
+const cx = 10, cy = 10, cz = 13;
+const scale = 0.35;
+ 
+function toScene(x, y, z) {
+  return new THREE.Vector3((x - cx) * scale, -(z - cz) * scale, (y - cy) * scale);
+}
+ 
+// ── GRUPO PRINCIPAL (la pieza) ──────────────────────────────────────────
+const piezaGroup = new THREE.Group();
+scene.add(piezaGroup);
+ 
+// Materiales
+const matBase    = new THREE.MeshPhongMaterial({ color: 0x4499ff, transparent: true, opacity: 0.75, side: THREE.DoubleSide });
+const matCuerpo  = new THREE.MeshPhongMaterial({ color: 0xff8833, transparent: true, opacity: 0.80, side: THREE.DoubleSide });
+const matCabeza  = new THREE.MeshPhongMaterial({ color: 0xff5555, transparent: true, opacity: 0.85, side: THREE.DoubleSide });
+const matCorona  = new THREE.MeshPhongMaterial({ color: 0xffee44, transparent: true, opacity: 0.85, side: THREE.DoubleSide });
+const matWire    = new THREE.MeshBasicMaterial({ color: 0xffffff, wireframe: true, transparent: true, opacity: 0.07 });
+ 
+// 1. BASE — Cilindro
+// (x-9.5)²+(y-9.5)²=25, z∈[18,23.5] → radio=5, altura=5.5
+{
+  const r = 5 * scale;
+  const h = 5.5 * scale;
+  const geo = new THREE.CylinderGeometry(r, r, h, 40, 1, false);
+  const mesh = new THREE.Mesh(geo, matBase);
+  const center = toScene(9.5, 9.5, (18 + 23.5) / 2);
+  mesh.position.copy(center);
+  piezaGroup.add(mesh);
+  piezaGroup.add(new THREE.Mesh(geo, matWire).position.copy(center) && mesh.clone().material = matWire || mesh);
+}
+ 
+// 2. CUERPO — Hiperboloide de una hoja
+// (x-10)²/4 + (y-10)²/4 - (z-13)²/12.12 = 1, z∈[8,18]
+{
+  const N = 60, M = 40;
+  const positions = [], indices = [];
+  for (let i = 0; i <= N; i++) {
+    const z_val = 8 + (18 - 8) * i / N;
+    const r_val = Math.sqrt(4 * (1 + Math.pow(z_val - 13, 2) / 12.12)) * scale;
+    for (let j = 0; j <= M; j++) {
+      const theta = (j / M) * Math.PI * 2;
+      const p = toScene(10 + (r_val / scale) * Math.cos(theta), 10 + (r_val / scale) * Math.sin(theta), z_val);
+      positions.push(p.x, p.y, p.z);
+    }
+  }
+  for (let i = 0; i < N; i++) {
+    for (let j = 0; j < M; j++) {
+      const a = i * (M + 1) + j, b = a + 1, c = a + (M + 1), d = c + 1;
+      indices.push(a, b, c, b, d, c);
+    }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geo.setIndex(indices);
+  geo.computeVertexNormals();
+  piezaGroup.add(new THREE.Mesh(geo, matCuerpo));
+}
+ 
+// 3. CABEZA — Esfera radio=2.5 centrada en (10,10,5.5)
+{
+  const r = 2.5 * scale;
+  const geo = new THREE.SphereGeometry(r, 32, 32);
+  const mesh = new THREE.Mesh(geo, matCabeza);
+  mesh.position.copy(toScene(10, 10, 5.5));
+  piezaGroup.add(mesh);
+}
+ 
+// 4. CORONA — Extrusión paramétrica r(θ)=1+0.5(1+cos(5θ)), z∈[1,3]
+{
+  const N = 120;
+  const positions = [], indices = [];
+  const z_bot = 1, z_top = 3;
+  for (let i = 0; i <= N; i++) {
+    const theta = (i / N) * Math.PI * 2;
+    const r_val = 1 + 0.5 * (1 + Math.cos(5 * theta));
+    const x_val = 10 + r_val * Math.cos(theta);
+    const y_val = 10 + r_val * Math.sin(theta);
+    const pb = toScene(x_val, y_val, z_bot);
+    const pt = toScene(x_val, y_val, z_top);
+    positions.push(pb.x, pb.y, pb.z);
+    positions.push(pt.x, pt.y, pt.z);
+  }
+  for (let i = 0; i < N; i++) {
+    const a = i * 2, b = a + 1, c = a + 2, d = a + 3;
+    indices.push(a, c, b, b, c, d);
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geo.setIndex(indices);
+  geo.computeVertexNormals();
+  piezaGroup.add(new THREE.Mesh(geo, matCorona));
+}
+ 
+// ── VECTORES DEL CAMPO F=(x,y,z) ────────────────────────────────────────
+const vectorGroup = new THREE.Group();
+scene.add(vectorGroup);
+ 
+function makeArrow(origin, dir, length, color) {
+  const arrowHelper = new THREE.ArrowHelper(
+    dir.normalize(),
+    origin,
+    length,
+    color,
+    length * 0.35,
+    length * 0.2
+  );
+  return arrowHelper;
+}
+ 
+// Colores del gradiente según magnitud
+function vecColor(x, y, z) {
+  const mag = Math.sqrt(x * x + y * y + z * z);
+  const t = Math.min(mag / 15, 1);
+  // verde (bajo) → cian → azul (alto)
+  const r = Math.round((1 - t) * 0x00 + t * 0x44);
+  const g = Math.round((1 - t) * 0xff + t * 0x99);
+  const b = Math.round((1 - t) * 0xaa + t * 0xff);
+  return (r << 16) | (g << 8) | b;
+}
+ 
+// Grid de vectores alrededor de la pieza
+const steps = [-8, -4, 0, 4, 8];
+for (const xi of steps) {
+  for (const yi of steps) {
+    for (const zi of [-6, 0, 6]) {
+      const wx = xi + 10, wy = yi + 10, wz = zi + 13;
+      const dir = new THREE.Vector3(wx - cx, -(wz - cz), wy - cy).normalize();
+      const origin = toScene(wx, wy, wz);
+      const mag = Math.sqrt((wx - cx) ** 2 + (wy - cy) ** 2 + (wz - cz) ** 2);
+      const len = Math.min(0.5 + mag * 0.04, 1.4);
+      const col = vecColor(wx - cx, wy - cy, wz - cz);
+      vectorGroup.add(makeArrow(origin, dir, len, col));
+    }
+  }
+}
+ 
+// Cuadrícula de fondo
+const gridHelper = new THREE.GridHelper(20, 20, 0x222244, 0x1a1a33);
+gridHelper.position.y = -4;
+scene.add(gridHelper);
+ 
+// ── INTERACCIÓN TÁCTIL (rotar con dedo) ─────────────────────────────────
+let isDragging = false, lastX = 0, lastY = 0;
+let autoRotate = true;
+let showVectors = true;
+let showPieza = true;
+ 
+canvas.addEventListener('touchstart', e => {
+  isDragging = true;
+  lastX = e.touches[0].clientX;
+  lastY = e.touches[0].clientY;
+  autoRotate = false;
+}, { passive: true });
+ 
+canvas.addEventListener('touchmove', e => {
+  if (!isDragging) return;
+  const dx = e.touches[0].clientX - lastX;
+  const dy = e.touches[0].clientY - lastY;
+  piezaGroup.rotation.y += dx * 0.012;
+  vectorGroup.rotation.y += dx * 0.012;
+  piezaGroup.rotation.x += dy * 0.008;
+  vectorGroup.rotation.x += dy * 0.008;
+  lastX = e.touches[0].clientX;
+  lastY = e.touches[0].clientY;
+}, { passive: true });
+ 
+canvas.addEventListener('touchend', () => { isDragging = false; });
+ 
+canvas.addEventListener('mousemove', e => {
+  if (!isDragging) return;
+  const dx = e.clientX - lastX;
+  const dy = e.clientY - lastY;
+  piezaGroup.rotation.y += dx * 0.01;
+  vectorGroup.rotation.y += dx * 0.01;
+  piezaGroup.rotation.x += dy * 0.007;
+  vectorGroup.rotation.x += dy * 0.007;
+  lastX = e.clientX; lastY = e.clientY;
+});
+canvas.addEventListener('mousedown', e => { isDragging = true; lastX = e.clientX; lastY = e.clientY; autoRotate = false; });
+canvas.addEventListener('mouseup', () => isDragging = false);
+ 
+// Zoom con pinch
+let lastDist = 0;
+canvas.addEventListener('touchstart', e => {
+  if (e.touches.length === 2) {
+    lastDist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+  }
+}, { passive: true });
+canvas.addEventListener('touchmove', e => {
+  if (e.touches.length === 2) {
+    const dist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+    const delta = dist - lastDist;
+    camera.position.multiplyScalar(1 - delta * 0.005);
+    lastDist = dist;
+  }
+}, { passive: true });
+ 
+// Botones
+document.getElementById('btn-rotate').addEventListener('click', () => { autoRotate = !autoRotate; });
+document.getElementById('btn-vectors').addEventListener('click', () => {
+  showVectors = !showVectors;
+  vectorGroup.visible = showVectors;
+});
+document.getElementById('btn-pieza').addEventListener('click', () => {
+  showPieza = !showPieza;
+  piezaGroup.visible = showPieza;
+});
+ 
+// Resize
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+ 
+// ── ANIMACIÓN ────────────────────────────────────────────────────────────
+document.getElementById('loading').style.display = 'none';
+ 
+let t = 0;
+function animate() {
+  requestAnimationFrame(animate);
+  t += 0.008;
+  if (autoRotate) {
+    piezaGroup.rotation.y += 0.006;
+    vectorGroup.rotation.y += 0.006;
+  }
+  // Pulso suave en los vectores
+  vectorGroup.children.forEach((arrow, i) => {
+    if (arrow.line) {
+      const s = 1 + 0.08 * Math.sin(t * 2 + i * 0.3);
+      arrow.scale.set(s, s, s);
+    }
+  });
+  renderer.render(scene, camera);
+}
+animate();
+</script>
+</body>
+</html>
+ 
