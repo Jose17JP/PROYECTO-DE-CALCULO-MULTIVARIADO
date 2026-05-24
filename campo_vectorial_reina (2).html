@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Campo Vectorial — La Reina | USB Bogotá</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:100%;height:100%;background:#080812;overflow:hidden;font-family:'Segoe UI',system-ui,sans-serif;touch-action:none}
+
+#wrap{position:relative;width:100vw;height:100vh;display:flex;flex-direction:column}
+
+/* HEADER */
+#header{
+  position:absolute;top:0;left:0;right:0;z-index:10;
+  padding:14px 16px 0;
+  background:linear-gradient(to bottom,rgba(8,8,18,1) 60%,transparent);
+}
+.badge{
+  display:inline-block;background:rgba(120,100,255,0.18);
+  border:1px solid rgba(120,100,255,0.35);border-radius:20px;
+  padding:3px 10px;font-size:10px;font-weight:600;color:#a090ff;
+  letter-spacing:.08em;text-transform:uppercase;margin-bottom:6px;
+}
+#header h1{font-size:18px;font-weight:700;color:#f0ecff;line-height:1.2}
+#header h1 span{color:#7b6fff}
+#header p{font-size:11px;color:#6060a0;margin-top:3px}
+.formula-pill{
+  display:inline-block;margin-top:8px;
+  background:rgba(123,111,255,0.13);
+  border:1px solid rgba(123,111,255,0.3);
+  border-radius:8px;padding:5px 13px;
+  font-size:13px;font-weight:700;color:#c0b0ff;
+  font-family:'Courier New',monospace;letter-spacing:.03em;
+}
+
+/* CANVAS */
+#c{position:absolute;top:0;left:0;width:100%;height:100%}
+
+/* LEGEND */
+#legend{
+  position:absolute;left:12px;top:50%;transform:translateY(-50%);
+  z-index:10;display:flex;flex-direction:column;gap:7px;
+  background:rgba(8,8,18,0.7);border:1px solid rgba(255,255,255,0.07);
+  border-radius:12px;padding:10px 12px;
+}
+.li{display:flex;align-items:center;gap:8px}
+.ld{width:9px;height:9px;border-radius:50%;flex-shrink:0}
+.lt{font-size:10px;color:#9090c0;white-space:nowrap}
+
+/* CONTROLS */
+#controls{
+  position:absolute;right:12px;top:50%;transform:translateY(-50%);
+  z-index:10;display:flex;flex-direction:column;gap:9px;
+}
+.cb{
+  width:46px;height:46px;border-radius:50%;
+  background:rgba(123,111,255,0.15);
+  border:1px solid rgba(123,111,255,0.3);
+  color:#b0a0ff;font-size:19px;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;
+  -webkit-tap-highlight-color:transparent;user-select:none;
+  transition:background .15s;
+}
+.cb:active,.cb.on{background:rgba(123,111,255,0.4)}
+.cb-label{font-size:8px;color:#6060a0;text-align:center;margin-top:2px;letter-spacing:.05em}
+
+/* BOTTOM PANEL */
+#bottom{
+  position:absolute;bottom:0;left:0;right:0;z-index:10;
+  background:linear-gradient(to top,rgba(8,8,18,1) 70%,transparent);
+  padding:20px 14px 18px;
+}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
+.sc{
+  background:rgba(255,255,255,0.05);
+  border:1px solid rgba(255,255,255,0.09);
+  border-radius:10px;padding:9px 8px;text-align:center;
+}
+.sl{font-size:9px;color:#5050a0;text-transform:uppercase;letter-spacing:.08em;margin-bottom:3px}
+.sv{font-size:16px;font-weight:700;color:#e8e4ff;line-height:1}
+.su{font-size:9px;color:#7070b0;margin-top:2px}
+
+.gauss-box{
+  background:rgba(100,80,255,0.08);
+  border:1px solid rgba(100,80,255,0.22);
+  border-radius:10px;padding:10px 13px;
+  display:flex;flex-direction:column;gap:5px;
+}
+.gauss-title{font-size:10px;font-weight:700;color:#8070d0;letter-spacing:.07em;text-transform:uppercase}
+.gauss-eq{font-size:12px;color:#c0b0ff;font-family:'Courier New',monospace;line-height:1.6}
+.gauss-eq strong{color:#f0ecff;font-size:13px}
+
+/* PARTS INFO */
+#parts-info{
+  position:absolute;bottom:190px;left:14px;right:14px;z-index:10;
+  display:none;
+  background:rgba(8,8,18,0.92);
+  border:1px solid rgba(123,111,255,0.2);
+  border-radius:12px;padding:12px 14px;
+}
+#parts-info.show{display:block}
+.part-row{display:flex;justify-content:space-between;align-items:center;padding:4px 0;border-bottom:1px solid rgba(255,255,255,0.05)}
+.part-row:last-child{border:none}
+.part-name{font-size:11px;color:#c0b0ff;display:flex;align-items:center;gap:7px}
+.part-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.part-vals{font-size:10px;color:#7070b0;text-align:right;line-height:1.5}
+.part-vals strong{color:#e8e4ff;font-size:11px}
+</style>
+</head>
+<body>
+<div id="wrap">
+  <canvas id="c"></canvas>
+
+  <div id="header">
+    <div class="badge">USB Bogotá · Cálculo Multivariado</div>
+    <h1>La Reina — <span>Campo Vectorial</span></h1>
+    <p>Tercera entrega · Proyecto Integrador · 2026</p>
+    <div class="formula-pill">F(x, y, z) = (x, y, z)</div>
+  </div>
+
+  <div id="legend">
+    <div class="li"><div class="ld" style="background:#5599ff"></div><span class="lt">Base (cilindro)</span></div>
+    <div class="li"><div class="ld" style="background:#ff8833"></div><span class="lt">Cuerpo (hiperboloide)</span></div>
+    <div class="li"><div class="ld" style="background:#ff4455"></div><span class="lt">Cabeza (esfera)</span></div>
+    <div class="li"><div class="ld" style="background:#ffdd33"></div><span class="lt">Corona</span></div>
+    <div class="li"><div class="ld" style="background:#44ffaa"></div><span class="lt">Vectores F</span></div>
+  </div>
+
+  <div id="controls">
+    <div>
+      <button class="cb on" id="bR" title="Auto-rotar">&#8635;</button>
+      <div class="cb-label">ROTAR</div>
+    </div>
+    <div>
+      <button class="cb on" id="bV" title="Vectores">&#x21C6;</button>
+      <div class="cb-label">VECS</div>
+    </div>
+    <div>
+      <button class="cb on" id="bP" title="Pieza">&#9813;</button>
+      <div class="cb-label">PIEZA</div>
+    </div>
+    <div>
+      <button class="cb" id="bI" title="Detalle">&#9432;</button>
+      <div class="cb-label">DATOS</div>
+    </div>
+    <div>
+      <button class="cb" id="bZI" title="Zoom +">+</button>
+      <div class="cb-label">ZOOM +</div>
+    </div>
+    <div>
+      <button class="cb" id="bZO" title="Zoom -">&#8722;</button>
+      <div class="cb-label">ZOOM -</div>
+    </div>
+  </div>
+
+  <div id="parts-info">
+    <div class="part-row">
+      <div class="part-name"><div class="part-dot" style="background:#5599ff"></div>Base — Cilindro</div>
+      <div class="part-vals">V = <strong>392.70 cm³</strong><br>Flujo = <strong>1178.10 cm³</strong></div>
+    </div>
+    <div class="part-row">
+      <div class="part-name"><div class="part-dot" style="background:#ff8833"></div>Cuerpo — Hiperboloide</div>
+      <div class="part-vals">V = <strong>234.90 cm³</strong><br>Flujo = <strong>704.70 cm³</strong></div>
+    </div>
+    <div class="part-row">
+      <div class="part-name"><div class="part-dot" style="background:#ff4455"></div>Cabeza — Esfera</div>
+      <div class="part-vals">V = <strong>65.45 cm³</strong><br>Flujo = <strong>196.35 cm³</strong></div>
+    </div>
+    <div class="part-row">
+      <div class="part-name"><div class="part-dot" style="background:#ffdd33"></div>Corona</div>
+      <div class="part-vals">V = <strong>14.14 cm³</strong><br>Flujo = <strong>42.42 cm³</strong></div>
+    </div>
+  </div>
+
+  <div id="bottom">
+    <div class="stats">
+      <div class="sc">
+        <div class="sl">div F</div>
+        <div class="sv">3</div>
+        <div class="su">constante</div>
+      </div>
+      <div class="sc">
+        <div class="sl">Volumen total</div>
+        <div class="sv">707.19</div>
+        <div class="su">cm³</div>
+      </div>
+      <div class="sc">
+        <div class="sl">Flujo neto</div>
+        <div class="sv">2121.57</div>
+        <div class="su">cm³</div>
+      </div>
+    </div>
+    <div class="gauss-box">
+      <div class="gauss-title">Teorema de Gauss</div>
+      <div class="gauss-eq">
+        ∯<sub>S</sub> F·dS = ∭<sub>V</sub> div(F) dV<br>
+        = ∭<sub>V</sub> 3 dV = 3 × 707.19 = <strong>2121.57 cm³</strong>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+let W, H;
+function resize(){
+  W = canvas.width  = window.innerWidth;
+  H = canvas.height = window.innerHeight;
+}
+resize();
+window.addEventListener('resize', resize);
+
+let rotY = 0.5, rotX = 0.18, zoom = 1.35, autoRot = true;
+let showVec = true, showPieza = true;
+let dragging = false, lx = 0, ly = 0, pinchD = 0;
+let t = 0;
+
+const FOV = 700;
+function proj(x,y,z){
+  let cy=Math.cos(rotY),sy=Math.sin(rotY);
+  let rx = x*cy - z*sy, rz = x*sy + z*cy;
+  let cx2=Math.cos(rotX),sx2=Math.sin(rotX);
+  let ry = y*cx2 - rz*sx2, rz2 = y*sx2 + rz*cx2;
+  const s = (FOV/(FOV+rz2+10))*zoom;
+  return {sx:W/2+rx*s, sy:H/2+ry*s, z:rz2, s};
+}
+
+/* ---- BUILD PIECE ---- */
+/* coordinate mapping: world=(wx,wy,wz) → scene=(x,y,z)
+   cx=9.5,cy=9.5,cz=13 are the real-space centers
+   scale: divide by 10, multiply by visual factor K */
+const K = Math.min(W,H) * 0.038; /* dynamic — recalc on resize */
+function getK(){ return Math.min(W,H)*0.052; }
+
+function toS(wx,wy,wz){
+  return [(wx-9.5)/10*getK(), (wz-12)/13*getK()*1.15, (wy-9.5)/10*getK()];
+}
+
+/* Cylinder strips */
+function buildCylinder(xc,yc,r,z0,z1,NZ,NR,color,alpha){
+  const strips=[];
+  for(let iz=0;iz<NZ;iz++){
+    const za=z0+(z1-z0)*iz/NZ, zb=z0+(z1-z0)*(iz+1)/NZ;
+    const r0=[],r1=[];
+    for(let j=0;j<=NR;j++){
+      const th=j/NR*Math.PI*2;
+      r0.push(toS(xc+r*Math.cos(th),yc+r*Math.sin(th),za));
+      r1.push(toS(xc+r*Math.cos(th),yc+r*Math.sin(th),zb));
+    }
+    strips.push({r0,r1,color,alpha});
+  }
+  return strips;
+}
+
+/* Hyperboloid strips */
+function buildHyperboloid(xc,yc,a2,c2,zc,z0,z1,NZ,NR,color,alpha){
+  const strips=[];
+  for(let iz=0;iz<NZ;iz++){
+    const za=z0+(z1-z0)*iz/NZ, zb=z0+(z1-z0)*(iz+1)/NZ;
+    const ra=Math.sqrt(a2*(1+Math.pow(za-zc,2)/c2));
+    const rb=Math.sqrt(a2*(1+Math.pow(zb-zc,2)/c2));
+    const r0=[],r1=[];
+    for(let j=0;j<=NR;j++){
+      const th=j/NR*Math.PI*2;
+      r0.push(toS(xc+ra*Math.cos(th),yc+ra*Math.sin(th),za));
+      r1.push(toS(xc+rb*Math.cos(th),yc+rb*Math.sin(th),zb));
+    }
+    strips.push({r0,r1,color,alpha});
+  }
+  return strips;
+}
+
+/* Sphere strips */
+function buildSphere(xc,yc,zc,r,NS,NR,color,alpha){
+  const strips=[];
+  for(let ip=0;ip<NS;ip++){
+    const p0=Math.PI*ip/NS, p1=Math.PI*(ip+1)/NS;
+    const r0=[],r1=[];
+    for(let j=0;j<=NR;j++){
+      const th=j/NR*Math.PI*2;
+      r0.push(toS(xc+r*Math.sin(p0)*Math.cos(th),yc+r*Math.sin(p0)*Math.sin(th),zc+r*Math.cos(p0)));
+      r1.push(toS(xc+r*Math.sin(p1)*Math.cos(th),yc+r*Math.sin(p1)*Math.sin(th),zc+r*Math.cos(p1)));
+    }
+    strips.push({r0,r1,color,alpha});
+  }
+  return strips;
+}
+
+/* Crown strips */
+function buildCrown(xc,yc,z0,z1,NC,color,alpha){
+  const r0=[],r1=[];
+  for(let j=0;j<=NC;j++){
+    const th=j/NC*Math.PI*2;
+    const rv=1+0.5*(1+Math.cos(5*th));
+    r0.push(toS(xc+rv*Math.cos(th),yc+rv*Math.sin(th),z0));
+    r1.push(toS(xc+rv*Math.cos(th),yc+rv*Math.sin(th),z1));
+  }
+  return [{r0,r1,color,alpha}];
+}
+
+let PIECE=[];
+function rebuildPiece(){
+  PIECE=[];
+  PIECE.push(...buildCylinder(9.5,9.5,5,18,23.5,8,40,'#5599ff',0.75));
+  PIECE.push(...buildHyperboloid(10,10,4,12.12,13,8,18,38,36,'#ff8833',0.82));
+  PIECE.push(...buildSphere(10,10,5.5,2.5,20,36,'#ff4455',0.9));
+  PIECE.push(...buildCrown(10,10,1,3,100,'#ffdd33',0.9));
+}
+rebuildPiece();
+window.addEventListener('resize',()=>{ resize(); rebuildPiece(); });
+
+/* ---- BUILD VECTORS ---- */
+function buildVectors(){
+  const vecs=[];
+  const grid=[-7,-3.5,0,3.5,7];
+  for(const xi of grid) for(const yi of grid) for(const zi of [-6,0,6]){
+    const [sx,sy,sz]=toS(xi+9.5,yi+9.5,zi+13);
+    const mag=Math.sqrt(sx*sx+sy*sy+sz*sz);
+    if(mag<0.5) continue;
+    vecs.push({ox:sx,oy:sy,oz:sz,dx:sx/mag,dy:sy/mag,dz:sz/mag,mag});
+  }
+  return vecs;
+}
+let VECS=buildVectors();
+window.addEventListener('resize',()=>{ rebuildPiece(); VECS=buildVectors(); });
+
+/* ---- DRAW ---- */
+function drawStrip(s){
+  const {r0,r1,color,alpha}=s;
+  const n=r0.length-1;
+  ctx.fillStyle=color;
+  ctx.globalAlpha=alpha;
+  for(let j=0;j<n;j+=2){
+    const A=proj(...r0[j]), B=proj(...r0[j+1]);
+    const C=proj(...r1[j+1]), D=proj(...r1[j]);
+    ctx.beginPath();
+    ctx.moveTo(A.sx,A.sy);ctx.lineTo(B.sx,B.sy);
+    ctx.lineTo(C.sx,C.sy);ctx.lineTo(D.sx,D.sy);
+    ctx.closePath();ctx.fill();
+  }
+}
+
+function hsl(mag){
+  const t=Math.min(mag/getK()/1.2,1);
+  const r=Math.round((1-t)*0x44+t*0xcc);
+  const g=Math.round((1-t)*0xff+t*0x88);
+  const b=Math.round((1-t)*0xaa+t*0xff);
+  return `rgb(${r},${g},${b})`;
+}
+
+function drawVec(v,pulse){
+  const len=0.55*(1+0.12*pulse)*Math.min(1,v.mag/getK()*0.9+0.4)*getK()*0.22;
+  const ex=v.ox+v.dx*len, ey=v.oy+v.dy*len, ez=v.oz+v.dz*len;
+  const O=proj(v.ox,v.oy,v.oz);
+  const E=proj(ex,ey,ez);
+  const col=hsl(v.mag);
+  ctx.globalAlpha=0.7;
+  ctx.strokeStyle=col;ctx.lineWidth=Math.max(1,1.8*O.s);
+  ctx.beginPath();ctx.moveTo(O.sx,O.sy);ctx.lineTo(E.sx,E.sy);ctx.stroke();
+  const angle=Math.atan2(E.sy-O.sy,E.sx-O.sx);
+  const al=Math.max(5,9*O.s);
+  ctx.fillStyle=col;
+  ctx.beginPath();
+  ctx.moveTo(E.sx,E.sy);
+  ctx.lineTo(E.sx-al*Math.cos(angle-0.38),E.sy-al*Math.sin(angle-0.38));
+  ctx.lineTo(E.sx-al*Math.cos(angle+0.38),E.sy-al*Math.sin(angle+0.38));
+  ctx.closePath();ctx.fill();
+}
+
+function render(){
+  ctx.clearRect(0,0,W,H);
+
+  /* deep space bg */
+  const bg=ctx.createRadialGradient(W/2,H/2,0,W/2,H/2,Math.max(W,H)*0.75);
+  bg.addColorStop(0,'#0e0e22');bg.addColorStop(1,'#080812');
+  ctx.globalAlpha=1;ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
+
+  /* stars */
+  ctx.globalAlpha=0.4;
+  for(let i=0;i<60;i++){
+    const sx=(Math.sin(i*137.5)*0.5+0.5)*W;
+    const sy=(Math.cos(i*97.3)*0.5+0.5)*H;
+    const sr=Math.random()*0+0.8;
+    ctx.fillStyle='#ffffff';
+    ctx.beginPath();ctx.arc(sx,sy,sr,0,Math.PI*2);ctx.fill();
+  }
+
+  /* grid floor */
+  ctx.globalAlpha=0.06;ctx.strokeStyle='#8080cc';ctx.lineWidth=0.5;
+  const GS=getK()*0.6, GN=8;
+  for(let i=-GN;i<=GN;i++){
+    const a=proj(i*GS/getK()*10,getK()*0.85,-GN*GS/getK()*10);
+    const b=proj(i*GS/getK()*10,getK()*0.85,GN*GS/getK()*10);
+    const c=proj(-GN*GS/getK()*10,getK()*0.85,i*GS/getK()*10);
+    const d=proj(GN*GS/getK()*10,-getK()*0.85,i*GS/getK()*10);
+    ctx.beginPath();ctx.moveTo(a.sx,a.sy);ctx.lineTo(b.sx,b.sy);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(c.sx,c.sy);ctx.lineTo(d.sx,d.sy);ctx.stroke();
+  }
+
+  const pulse=Math.sin(t*2.5);
+
+  /* back vectors */
+  if(showVec) VECS.filter(v=>proj(v.ox,v.oy,v.oz).z>0).forEach(v=>drawVec(v,pulse));
+
+  /* piece */
+  if(showPieza) PIECE.forEach(s=>drawStrip(s));
+
+  /* front vectors */
+  if(showVec) VECS.filter(v=>proj(v.ox,v.oy,v.oz).z<=0).forEach(v=>drawVec(v,pulse));
+
+  ctx.globalAlpha=1;
+}
+
+function loop(){
+  t+=0.016;
+  if(autoRot) rotY+=0.007;
+  render();
+  requestAnimationFrame(loop);
+}
+loop();
+
+/* ---- CONTROLS ---- */
+let partsOpen=false;
+document.getElementById('bR').addEventListener('click',function(){autoRot=!autoRot;this.classList.toggle('on',autoRot)});
+document.getElementById('bV').addEventListener('click',function(){showVec=!showVec;this.classList.toggle('on',showVec)});
+document.getElementById('bP').addEventListener('click',function(){showPieza=!showPieza;this.classList.toggle('on',showPieza)});
+document.getElementById('bI').addEventListener('click',function(){
+  partsOpen=!partsOpen;
+  document.getElementById('parts-info').classList.toggle('show',partsOpen);
+  this.classList.toggle('on',partsOpen);
+});
+
+/* touch/mouse */
+canvas.addEventListener('mousedown',e=>{dragging=true;lx=e.clientX;ly=e.clientY;autoRot=false;document.getElementById('bR').classList.remove('on')});
+canvas.addEventListener('mousemove',e=>{
+  if(!dragging)return;
+  rotY+=(e.clientX-lx)*0.01;rotX+=(e.clientY-ly)*0.008;
+  rotX=Math.max(-1.3,Math.min(1.3,rotX));lx=e.clientX;ly=e.clientY;
+});
+canvas.addEventListener('mouseup',()=>dragging=false);
+canvas.addEventListener('wheel',e=>{zoom=Math.max(0.5,Math.min(5,zoom-e.deltaY*0.001));},{passive:true});
+
+canvas.addEventListener('touchstart',e=>{
+  if(e.touches.length===1){dragging=true;autoRot=false;document.getElementById('bR').classList.remove('on');lx=e.touches[0].clientX;ly=e.touches[0].clientY;}
+  else if(e.touches.length===2) pinchD=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);
+},{passive:true});
+canvas.addEventListener('touchmove',e=>{
+  if(e.touches.length===1&&dragging){
+    rotY+=(e.touches[0].clientX-lx)*0.013;rotX+=(e.touches[0].clientY-ly)*0.01;
+    rotX=Math.max(-1.3,Math.min(1.3,rotX));lx=e.touches[0].clientX;ly=e.touches[0].clientY;
+  } else if(e.touches.length===2){
+    const d=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);
+    zoom=Math.max(0.5,Math.min(5,zoom*(d/pinchD)));pinchD=d;
+  }
+},{passive:true});
+canvas.addEventListener('touchend',()=>dragging=false);
+document.getElementById('bZI').addEventListener('click',()=>{ zoom=Math.min(5,zoom*1.2); });
+document.getElementById('bZO').addEventListener('click',()=>{ zoom=Math.max(0.5,zoom/1.2); });
+</script>
+</body>
+</html>
